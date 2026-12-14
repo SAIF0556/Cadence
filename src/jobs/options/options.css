@@ -1,0 +1,18 @@
+:root { --bg:#f8fafc; --card:#fff; --fg:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#0a66c2; --danger:#b91c1c; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0b1220; --card:#0f172a; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --danger:#f87171; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+main { max-width:680px; margin:0 auto; padding:24px 16px 64px; }
+h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:0 0 8px; } h3 { font-size:14px; margin:16px 0 4px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:16px; }
+.muted { color:var(--muted); font-size:13px; margin:2px 0 8px; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:6px 0; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; min-height:8px; }
+.chip { display:inline-flex; align-items:center; gap:6px; background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:3px 6px 3px 10px; font-size:13px; }
+.chip button { border:0; background:none; color:var(--muted); cursor:pointer; font-size:15px; line-height:1; padding:0 2px; }
+.chip button:hover, .chip button:focus-visible { color:var(--danger); outline:none; }
+input[type=text], .adder, select, input[type=number] { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); }
+.adder { width:100%; }
+button, .btn { font:inherit; padding:7px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); cursor:pointer; display:inline-block; }
+button:hover, .btn:hover, button:focus-visible { border-color:var(--accent); outline:none; }
+.danger { color:var(--danger); border-color:var(--danger); }

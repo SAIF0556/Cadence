@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cadence Job Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-area">
+        <img src="../../icons/icon-48.png" alt="Cadence Logo" class="logo-img">
+        <div class="brand-text">
+          <h1 class="app-title">Cadence</h1>
+          <span class="app-tagline">Outreach &amp; Job Search Suite</span>
+        </div>
+      </div>
+      <div class="stats-container">
+        <div class="stat-badge stat-pending" title="Pending Outbox">
+          <span class="stat-dot"></span>
+          <span id="stat-pending-val">0</span>
+        </div>
+        <div class="stat-badge stat-sent" title="Sent Messages">
+          <span id="stat-sent-val">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="pending">Queue</button>
+      <button class="tab-btn" data-tab="schedule">Schedule</button>
+      <button class="tab-btn" data-tab="history">History</button>
+      <button class="tab-btn" data-tab="jobs">Jobs</button>
+      <button class="tab-btn" data-tab="settings">Settings</button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Queue Tab -->
+      <section id="tab-pending-section" class="tab-section active">
+        <div id="pending-list" class="message-list"></div>
+        <div id="pending-empty" class="empty-state">
+          <div class="empty-icon">🕒</div>
+          <h3>Queue is empty</h3>
+          <p>Open a LinkedIn conversation and click the clock icon next to Send, or use the Schedule tab to plan outreach.</p>
+        </div>
+      </section>
+
+      <!-- Schedule Form Tab -->
+      <section id="tab-schedule-section" class="tab-section">
+        <form id="schedule-form" class="schedule-form">
+          <div id="schedule-feedback" class="feedback-banner" style="display: none;"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="recipient-mode">Recipient Source</label>
+            <select id="recipient-mode" class="form-select">
+              <option value="profile">Paste Profile Link(s) / Import CSV</option>
+              <option value="company">Scrape Active LinkedIn Search Tab</option>
+            </select>
+          </div>
+
+          <div id="group-profile-input" class="form-group">
+            <div class="label-row">
+              <label class="form-label" for="profile-urls">Profile Links (one per line, or <code>url, name</code>)</label>
+              <label class="chip-btn file-import-label" for="csv-file-input" title="Import .csv or .txt with LinkedIn profile URLs">Import CSV</label>
+              <input type="file" id="csv-file-input" accept=".csv,.txt" style="display: none;">
+            </div>
+            <textarea id="profile-urls" class="form-input form-textarea" placeholder="https://www.linkedin.com/in/username/&#10;https://www.linkedin.com/in/jane-doe/, Jane Doe"></textarea>
+          </div>
+
+          <div id="group-company-input" class="form-group" style="display: none;">
+            <button type="button" id="btn-load-connections" class="btn-action">
+              Load Connections from Active Tab
+            </button>
+            <div id="scrape-status" class="scrape-status-message"></div>
+            <div id="connections-preview" class="connections-preview-box" style="display: none;"></div>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label class="form-label" for="schedule-msg-text">Message Content</label>
+              <div class="chip-group">
+                <button type="button" class="chip-btn var-chip" data-var="{{firstName}}">+ First Name</button>
+                <button type="button" class="chip-btn var-chip" data-var="{{name}}">+ Full Name</button>
+              </div>
+            </div>
+            <textarea id="schedule-msg-text" class="form-input form-textarea message-textarea" placeholder="Hi {{firstName}}, wanted to reach out about..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="schedule-datetime">Execution Date &amp; Time (Local)</label>
+            <input type="datetime-local" id="schedule-datetime" class="form-input">
+            <div class="chip-group preset-chips">
+              <button type="button" class="chip-btn preset-chip" data-preset="1h">+1 hour</button>
+              <button type="button" class="chip-btn preset-chip" data-preset="tomorrow">Tomorrow</button>
+              <button type="button" class="chip-btn preset-chip" data-preset="nextMonday">Next Monday</button>
+            </div>
+            <div id="schedule-cadence-desc" class="field-desc"></div>
+          </div>
+
+          <button type="submit" id="btn-submit-schedule" class="btn-submit-full">
+            Schedule Message(s)
+          </button>
+        </form>
+      </section>
+
+      <!-- History Tab -->
+      <section id="tab-history-section" class="tab-section">
+        <div id="history-toolbar" class="section-toolbar" style="display: none;">
+          <button type="button" id="btn-export-history" class="btn-subtle">Export CSV</button>
+          <button type="button" id="btn-clear-history" class="btn-subtle btn-subtle-danger">Clear History</button>
+        </div>
+        <div id="history-list" class="message-list"></div>
+        <div id="history-empty" class="empty-state">
+          <div class="empty-icon">✉️</div>
+          <h3>No delivery history</h3>
+          <p>Messages that have been delivered or failed will appear here.</p>
+        </div>
+      </section>
+
+      <!-- Jobs Filter Tab (HideJobs) -->
+      <section id="tab-jobs-section" class="tab-section">
+        <div class="jobs-header-card">
+          <div class="jobs-header-text">
+            <h3 class="jobs-title">Job Search Filter</h3>
+            <p id="jobs-status" class="jobs-status" role="status">Loading filter status...</p>
+          </div>
+          <label class="toggle-switch" title="Pause or resume all job filtering">
+            <input type="checkbox" id="jobs-master" aria-label="Job filtering enabled">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <ul id="jobs-filters" class="jobs-filter-list"></ul>
+
+        <div class="jobs-actions-row">
+          <a href="../jobs/tracker/tracker.html" target="_blank" rel="noopener noreferrer" class="btn-action jobs-action-link">
+            Open Job Tracker
+          </a>
+          <button type="button" id="btn-jobs-options" class="btn-action">
+            Blocklists &amp; Rules
+          </button>
+        </div>
+      </section>
+
+      <!-- Settings Tab -->
+      <section id="tab-settings-section" class="tab-section">
+        <form id="settings-form" class="schedule-form">
+          <div id="settings-feedback" class="feedback-banner" style="display: none;"></div>
+
+          <div class="form-group">
+            <label class="form-label" for="setting-default-time">Default Send Time (Local)</label>
+            <input type="time" id="setting-default-time" class="form-input" required>
+            <div class="field-desc">Used by the "Tomorrow" and "Next Monday" quick presets and daily rollovers.</div>
+          </div>
+
+          <div class="settings-grid">
+            <div class="form-group">
+              <label class="form-label" for="setting-stagger">Stagger Interval (min)</label>
+              <input type="number" id="setting-stagger" class="form-input" min="1" max="120" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setting-jitter">Random Jitter (sec)</label>
+              <input type="number" id="setting-jitter" class="form-input" min="0" max="300" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="setting-daily-limit">Daily Outreach Cap</label>
+            <input type="number" id="setting-daily-limit" class="form-input" min="1" max="500" required>
+            <label class="checkbox-row">
+              <input type="checkbox" id="setting-enforce-limit">
+              <span>Auto-rollover excess bulk messages to the next day</span>
+            </label>
+          </div>
+
+          <div class="settings-actions">
+            <button type="submit" class="btn-submit-full">Save Settings</button>
+            <button type="button" id="btn-reset-settings" class="btn-action">Reset Defaults</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div class="safety-tip">
+        <span class="warning-icon">⚡</span>
+        <span id="footer-daily-usage">Today: 0 / 50 outreach · 0 jobs hidden</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="../outreach/common.js"></script>
+  <script src="../jobs/core/filters.js"></script>
+  <script src="../jobs/core/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+:root { --bg:#f8fafc; --card:#fff; --fg:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#0a66c2; --danger:#b91c1c; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0b1220; --card:#0f172a; --fg:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#60a5fa; --danger:#f87171; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui, sans-serif; padding:16px; }
+header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+h1 { font-size:20px; margin:0 12px 0 0; }
+input, select, button, .btn, textarea { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); }
+button, .btn { cursor:pointer; } button:hover, .btn:hover, button:focus-visible { border-color:var(--accent); outline:none; }
+.muted { color:var(--muted); font-size:13px; min-height:18px; }
+.kanban { display:grid; grid-template-columns:repeat(5, minmax(210px, 1fr)); gap:12px; overflow-x:auto; align-items:start; }
+.col { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; min-height:140px; }
+.col.over { border-color:var(--accent); }
+.col h2 { font-size:13px; margin:0 0 8px; display:flex; justify-content:space-between; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+.card { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:8px; cursor:grab; }
+.card .t { font-weight:600; word-break:break-word; } .card .c, .card .m { color:var(--muted); font-size:12px; }
+.card .acts { display:flex; gap:6px; margin-top:6px; } .card .acts button { padding:2px 8px; font-size:12px; }
+table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; }
+th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+a { color:var(--accent); }
+dialog { border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--fg); width:min(420px, 92vw); }
+dialog label { display:block; margin:8px 0 2px; font-size:12px; color:var(--muted); } dialog input, dialog textarea, dialog select { width:100%; }
+dialog .row { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
+.danger { color:var(--danger); border-color:var(--danger); }

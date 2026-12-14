@@ -1,0 +1,28 @@
+/* Styles for the injected Cadence Schedule button */
+
+.cadence-schedule-btn {
+  background: none;
+  border: none;
+  padding: 6px;
+  margin-right: 6px;
+  color: #666666;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  height: 32px;
+  width: 32px;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.cadence-schedule-btn:hover {
+  background-color: rgba(0, 119, 181, 0.1);
+  color: #0077b5;
+}
+
+.cadence-schedule-btn svg {
+  display: block;
+}

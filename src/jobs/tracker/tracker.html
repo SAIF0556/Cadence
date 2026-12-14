@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Tracker</title>
+  <link rel="stylesheet" href="tracker.css">
+</head>
+<body>
+  <header>
+    <h1>Job tracker</h1>
+    <input id="q" type="search" placeholder="Search title, company, notes" aria-label="Search">
+    <select id="board" aria-label="Filter by board"><option value="">All boards</option></select>
+    <button id="view" type="button">Table view</button>
+    <button id="export" type="button">Export CSV</button>
+    <label class="btn">Import CSV<input type="file" id="import" accept=".csv,text/csv" hidden></label>
+    <button id="add" type="button">+ Add job</button>
+  </header>
+  <p id="msg" class="muted" role="status"></p>
+  <div id="kanban" class="kanban"></div>
+  <div id="table" hidden></div>
+  <script src="../core/filters.js"></script>
+  <script src="../core/storage.js"></script>
+  <script src="../core/csv.js"></script>
+  <script src="tracker.js"></script>
+</body>
+</html>

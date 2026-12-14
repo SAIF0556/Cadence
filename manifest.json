@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "Cadence Job Suite",
+  "short_name": "Cadence",
+  "version": "1.2.0",
+  "description": "LinkedIn outreach scheduler with smart staggering plus multi-board job search filtering and application tracker.",
+  "minimum_chrome_version": "110",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting",
+    "notifications",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://www.linkedin.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background/background.js"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "options_page": "src/jobs/options/options.html",
+  "content_scripts": [
+    {
+      "matches": ["https://www.linkedin.com/*"],
+      "js": [
+        "src/outreach/common.js",
+        "src/outreach/selectors.js",
+        "src/outreach/content.js"
+      ],
+      "css": ["src/outreach/content.css"]
+    },
+    {
+      "matches": [
+        "https://www.linkedin.com/jobs/*",
+        "https://*.indeed.com/*",
+        "https://*.glassdoor.com/*",
+        "https://*.monster.com/*",
+        "https://*.ziprecruiter.com/*"
+      ],
+      "js": [
+        "src/jobs/core/filters.js",
+        "src/jobs/core/storage.js",
+        "src/jobs/content/adapters.js",
+        "src/jobs/content/panel.js",
+        "src/jobs/content/content.js"
+      ],
+      "css": ["src/jobs/content/content.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Cadence Job Suite",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  }
+}

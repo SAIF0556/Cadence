@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Search Filter: Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Job Search Filter settings</h1>
+    <p class="muted">Everything is stored on this device. Filtering works without an account.</p>
+
+    <section>
+      <h2>Behaviour</h2>
+      <label class="row">Viewed jobs
+        <select id="viewedMode"><option value="dim">Show dimmed</option><option value="hide">Hide</option></select>
+      </label>
+      <label class="row">Hide jobs with more than
+        <span><input type="number" id="applicantLimit" min="1" max="10000" style="width:80px"> applicants</span>
+      </label>
+      <label class="row">Auto-mark jobs as Applied when an apply click is detected
+        <input type="checkbox" id="autoMarkApplied">
+      </label>
+    </section>
+
+    <section id="companies">
+      <h2>Blocked companies</h2>
+      <p class="muted">Case-insensitive. Use <code>Google|Alphabet</code> for aliases.</p>
+      <div class="chips" data-key="blockedCompanies"></div>
+      <input class="adder" placeholder="Add a company, press Enter (paste a list to add many)" aria-label="Add company">
+    </section>
+
+    <section id="keywords">
+      <h2>Blocked keywords</h2>
+      <p class="muted">Matched in the job title and card text.</p>
+      <div class="chips" data-key="blockedKeywords"></div>
+      <input class="adder" placeholder="e.g. unpaid, commission only" aria-label="Add keyword">
+      <h3>Exceptions</h3>
+      <p class="muted">A job containing any of these is never hidden by a keyword.</p>
+      <div class="chips" data-key="keywordExceptions"></div>
+      <input class="adder" placeholder="Add an exception" aria-label="Add exception">
+    </section>
+
+    <section>
+      <h2>Import and export</h2>
+      <button id="export">Export settings (JSON)</button>
+      <label class="btn">Import settings<input type="file" id="import" accept="application/json" hidden></label>
+      <span id="msg" class="muted" role="status"></span>
+    </section>
+
+    <section>
+      <h2>Plan (development)</h2>
+      <p class="muted">Billing is not built yet. This selector stands in for it so the tier gating can be tried out.</p>
+      <select id="plan"><option value="basic">Basic (free)</option><option value="pro">Pro Filter</option><option value="ai">AI Power</option></select>
+    </section>
+
+    <section>
+      <h2>Your data</h2>
+      <button id="clearState">Reset applied, dismissed and viewed history</button>
+      <button id="wipe" class="danger">Delete all extension data</button>
+    </section>
+  </main>
+  <script src="../core/filters.js"></script>
+  <script src="../core/storage.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
