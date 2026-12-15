@@ -1,28 +1,11 @@
-/* Dark Mode & Glassmorphism Styles for Cadence Popup */
-
-:root {
-  --bg-primary: #080c14;
-  --bg-surface: rgba(17, 24, 39, 0.72);
-  --border-color: rgba(255, 255, 255, 0.08);
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --primary-color: #0077b5;
-  --primary-hover: #005f92;
-  --accent-color: #38bdf8;
-  --success-color: #10b981;
-  --success-glow: rgba(16, 185, 129, 0.15);
-  --warning-color: #f59e0b;
-  --warning-glow: rgba(245, 158, 11, 0.15);
-  --danger-color: #ef4444;
-  --danger-glow: rgba(239, 68, 68, 0.15);
-}
+/* Popup-Specific Layout & Components (tokens & shared primitives live in ../shared/theme.css) */
 
 body {
   margin: 0;
   padding: 0;
   background-color: var(--bg-primary);
   color: var(--text-primary);
-  font-family: 'Inter', -apple-system, sans-serif;
+  font-family: var(--font-sans);
   width: 440px;
   height: 560px;
   overflow: hidden;
@@ -369,6 +352,12 @@ body {
   gap: 8px;
 }
 
+.card-edit-error {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--danger-color);
+}
+
 .card-footer {
   display: flex;
   justify-content: space-between;
@@ -603,20 +592,6 @@ body {
 
 .btn-action {
   width: 100%;
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  padding: 8px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-action:hover {
-  background-color: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .btn-submit-full {

@@ -1,6 +1,33 @@
 # Cadence Job Suite
 
+![Cadence Job Suite](docs/media/github-banner.png)
+
 Combined Chrome Extension (Manifest V3) uniting **Cadence** (LinkedIn direct message scheduling & outreach) and **Job Search Filter ("HideJobs")** (multi-board job filtering & application tracker).
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Outreach Queue</strong><br><br>
+      <img src="docs/media/popup-queue.png" alt="Cadence Outreach Queue Popup" width="360">
+    </td>
+    <td align="center" width="50%">
+      <strong>Job Search Filter Controls</strong><br><br>
+      <img src="docs/media/popup-jobs.png" alt="Job Search Filter Popup Tab" width="360">
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <strong>Job Tracker (Kanban &amp; Table Pipeline)</strong><br><br>
+  <img src="docs/media/job-tracker.png" alt="Cadence Job Tracker Kanban Board">
+</p>
+
+<p align="center">
+  <strong>Blocklists &amp; Rules (Options)</strong><br><br>
+  <img src="docs/media/options-rules.png" alt="Blocklists and Rules Settings Page" width="760">
+</p>
 
 ## Features
 
@@ -27,9 +54,11 @@ Combined Chrome Extension (Manifest V3) uniting **Cadence** (LinkedIn direct mes
 ```text
 Cadence-Job-Suite/
 ├── manifest.json
+├── docs/media/                    # GitHub banner & UI screenshots
 ├── icons/
 └── src/
     ├── background/background.js   # Unified MV3 service worker (alarms + storage sync)
+    ├── shared/theme.css           # Shared dark glassmorphism design tokens & primitives
     ├── outreach/                  # Cadence scheduler scripts & selectors
     ├── jobs/                      # Job Search Filter core, board adapters, tracker, options
     └── popup/                     # Unified dark-mode popup (Queue, Schedule, History, Jobs, Settings)

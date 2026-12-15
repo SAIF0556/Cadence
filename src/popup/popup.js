@@ -347,6 +347,8 @@ function initScheduleForm() {
 
       chrome.storage.local.set({ scheduledMessages: [...existingMsgs, ...newMessages] }, () => {
         form.reset();
+        groupProfileInput.style.display = 'flex';
+        groupCompanyInput.style.display = 'none';
         previewBox.style.display = 'none';
         scrapeStatus.textContent = '';
         window.scrapedConnections = [];
@@ -604,6 +606,7 @@ function renderQueue(messages) {
       <div class="card-edit-panel" style="display: none;">
         <textarea class="form-input form-textarea edit-msg-input"></textarea>
         <input type="datetime-local" class="form-input edit-time-input">
+        <div class="card-edit-error" style="display: none;"></div>
         <div class="card-edit-actions">
           <button type="button" class="btn-subtle edit-cancel-btn">Cancel</button>
           <button type="button" class="btn-subtle edit-save-btn">Save</button>
@@ -625,6 +628,7 @@ function renderQueue(messages) {
       const cardTextEl = card.querySelector('.card-text');
       const editMsgInput = card.querySelector('.edit-msg-input');
       const editTimeInput = card.querySelector('.edit-time-input');
+      const editErrorEl = card.querySelector('.card-edit-error');
 
       editBtn.addEventListener('click', () => {
         const isOpen = editPanel.style.display === 'flex';
@@ -635,12 +639,15 @@ function renderQueue(messages) {
           editMsgInput.value = msg.messageText;
           editTimeInput.value = toLocalDateTimeInputValue(new Date(msg.scheduledTime));
           editTimeInput.min = toLocalDateTimeInputValue(new Date());
+          editErrorEl.style.display = 'none';
+          editErrorEl.textContent = '';
           editPanel.style.display = 'flex';
           cardTextEl.style.display = 'none';
         }
       });
 
       card.querySelector('.edit-cancel-btn').addEventListener('click', () => {
+        editErrorEl.style.display = 'none';
         editPanel.style.display = 'none';
         cardTextEl.style.display = '-webkit-box';
       });
@@ -648,7 +655,17 @@ function renderQueue(messages) {
       card.querySelector('.edit-save-btn').addEventListener('click', () => {
         const nextText = editMsgInput.value.trim();
         const nextEpoch = new Date(editTimeInput.value).getTime();
-        if (!nextText || Number.isNaN(nextEpoch) || nextEpoch <= Date.now()) return;
+        if (!nextText) {
+          editErrorEl.textContent = 'Message content cannot be empty.';
+          editErrorEl.style.display = 'block';
+          return;
+        }
+        if (Number.isNaN(nextEpoch) || nextEpoch <= Date.now()) {
+          editErrorEl.textContent = 'Scheduled time must be in the future.';
+          editErrorEl.style.display = 'block';
+          return;
+        }
+        editErrorEl.style.display = 'none';
 
         chrome.storage.local.get({ scheduledMessages: [] }, (result) => {
           const updated = result.scheduledMessages.map((m) =>

@@ -3,64 +3,115 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Job Search Filter: Settings</title>
+  <title>Blocklists &amp; Rules — Cadence Job Suite</title>
+  <link rel="stylesheet" href="../../shared/theme.css">
   <link rel="stylesheet" href="options.css">
 </head>
-<body>
-  <main>
-    <h1>Job Search Filter settings</h1>
-    <p class="muted">Everything is stored on this device. Filtering works without an account.</p>
+<body class="page-bg">
+  <header class="suite-header">
+    <div class="suite-header-inner options-header">
+      <div class="suite-brand">
+        <img src="../../../icons/icon-48.png" alt="Cadence Logo" class="suite-logo">
+        <div>
+          <h1 class="suite-title">Blocklists &amp; Rules</h1>
+          <p class="suite-subtitle">Cadence Job Suite · Everything stays on this device</p>
+        </div>
+      </div>
 
-    <section>
+      <div class="options-header-actions">
+        <a href="../tracker/tracker.html" class="btn-action">Open Job Tracker</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="options-main">
+    <section class="panel-card">
       <h2>Behaviour</h2>
-      <label class="row">Viewed jobs
-        <select id="viewedMode"><option value="dim">Show dimmed</option><option value="hide">Hide</option></select>
-      </label>
-      <label class="row">Hide jobs with more than
-        <span><input type="number" id="applicantLimit" min="1" max="10000" style="width:80px"> applicants</span>
-      </label>
-      <label class="row">Auto-mark jobs as Applied when an apply click is detected
-        <input type="checkbox" id="autoMarkApplied">
-      </label>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Viewed jobs</div>
+          <div class="muted">Choose whether already-viewed listings are dimmed or hidden.</div>
+        </div>
+        <select id="viewedMode" class="form-select" aria-label="Viewed jobs mode">
+          <option value="dim">Show dimmed</option>
+          <option value="hide">Hide</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Applicant threshold</div>
+          <div class="muted">Hide jobs exceeding this applicant count when enabled.</div>
+        </div>
+        <div class="inline-unit">
+          <input type="number" id="applicantLimit" class="form-input num-input" min="1" max="10000" aria-label="Applicant limit">
+          <span class="unit-label">applicants</span>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Auto-mark applied</div>
+          <div class="muted">Mark jobs as Applied and add them to the tracker when an apply click is detected.</div>
+        </div>
+        <label class="toggle-switch" title="Auto-mark jobs as Applied">
+          <input type="checkbox" id="autoMarkApplied" aria-label="Auto-mark jobs as Applied">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
     </section>
 
-    <section id="companies">
+    <section id="companies" class="panel-card">
       <h2>Blocked companies</h2>
       <p class="muted">Case-insensitive. Use <code>Google|Alphabet</code> for aliases.</p>
       <div class="chips" data-key="blockedCompanies"></div>
-      <input class="adder" placeholder="Add a company, press Enter (paste a list to add many)" aria-label="Add company">
+      <input class="form-input adder" placeholder="Add a company, press Enter (paste a list to add many)" aria-label="Add company">
     </section>
 
-    <section id="keywords">
+    <section id="keywords" class="panel-card">
       <h2>Blocked keywords</h2>
       <p class="muted">Matched in the job title and card text.</p>
-      <div class="chips" data-key="blockedKeywords"></div>
-      <input class="adder" placeholder="e.g. unpaid, commission only" aria-label="Add keyword">
+      <div class="chips chips-danger" data-key="blockedKeywords"></div>
+      <input class="form-input adder" placeholder="e.g. unpaid, commission only" aria-label="Add keyword">
+
       <h3>Exceptions</h3>
       <p class="muted">A job containing any of these is never hidden by a keyword.</p>
-      <div class="chips" data-key="keywordExceptions"></div>
-      <input class="adder" placeholder="Add an exception" aria-label="Add exception">
+      <div class="chips chips-success" data-key="keywordExceptions"></div>
+      <input class="form-input adder" placeholder="Add an exception" aria-label="Add exception">
     </section>
 
-    <section>
-      <h2>Import and export</h2>
-      <button id="export">Export settings (JSON)</button>
-      <label class="btn">Import settings<input type="file" id="import" accept="application/json" hidden></label>
-      <span id="msg" class="muted" role="status"></span>
-    </section>
+    <div class="options-split">
+      <section class="panel-card">
+        <h2>Import &amp; export</h2>
+        <p class="muted">Back up or restore your HideJobs filter settings and blocklists as JSON.</p>
+        <div class="btn-row">
+          <button id="export" class="btn-action" type="button">Export settings (JSON)</button>
+          <label class="btn-subtle" tabindex="0">Import settings<input type="file" id="import" accept="application/json" hidden></label>
+        </div>
+        <div id="msg" class="feedback-banner options-msg" role="status" hidden></div>
+      </section>
 
-    <section>
-      <h2>Plan (development)</h2>
-      <p class="muted">Billing is not built yet. This selector stands in for it so the tier gating can be tried out.</p>
-      <select id="plan"><option value="basic">Basic (free)</option><option value="pro">Pro Filter</option><option value="ai">AI Power</option></select>
-    </section>
+      <section class="panel-card">
+        <h2>Plan (development)</h2>
+        <p class="muted">Billing is not built yet. This selector stands in for it so tier gating can be tried out.</p>
+        <select id="plan" class="form-select full-width" aria-label="Plan">
+          <option value="basic">Basic (free)</option>
+          <option value="pro">Pro Filter</option>
+          <option value="ai">AI Power</option>
+        </select>
+      </section>
+    </div>
 
-    <section>
+    <section class="panel-card danger-card">
       <h2>Your data</h2>
-      <button id="clearState">Reset applied, dismissed and viewed history</button>
-      <button id="wipe" class="danger">Delete all extension data</button>
+      <p class="muted">Clear saved job states or reset HideJobs data. Your Cadence outreach queue and outreach settings are preserved.</p>
+      <div class="btn-row">
+        <button id="clearState" class="btn-action" type="button">Reset applied, dismissed &amp; viewed history</button>
+        <button id="wipe" class="btn-danger" type="button">Delete all job filter data</button>
+      </div>
     </section>
   </main>
+
   <script src="../core/filters.js"></script>
   <script src="../core/storage.js"></script>
   <script src="options.js"></script>

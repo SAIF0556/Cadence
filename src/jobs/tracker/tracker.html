@@ -3,22 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Job Tracker</title>
+  <title>Job Tracker — Cadence Job Suite</title>
+  <link rel="stylesheet" href="../../shared/theme.css">
   <link rel="stylesheet" href="tracker.css">
 </head>
-<body>
-  <header>
-    <h1>Job tracker</h1>
-    <input id="q" type="search" placeholder="Search title, company, notes" aria-label="Search">
-    <select id="board" aria-label="Filter by board"><option value="">All boards</option></select>
-    <button id="view" type="button">Table view</button>
-    <button id="export" type="button">Export CSV</button>
-    <label class="btn">Import CSV<input type="file" id="import" accept=".csv,text/csv" hidden></label>
-    <button id="add" type="button">+ Add job</button>
+<body class="page-bg">
+  <header class="suite-header">
+    <div class="suite-header-inner tracker-header">
+      <div class="suite-brand">
+        <img src="../../../icons/icon-48.png" alt="Cadence Logo" class="suite-logo">
+        <div>
+          <h1 class="suite-title">Job Tracker</h1>
+          <p class="suite-subtitle">Cadence Job Suite · Application Pipeline</p>
+        </div>
+      </div>
+
+      <div class="tracker-controls">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input id="q" class="form-input search-input" type="search" placeholder="Search title, company, notes..." aria-label="Search">
+        </div>
+        <select id="board" class="form-select" aria-label="Filter by board">
+          <option value="">All boards</option>
+        </select>
+        <button id="view" class="btn-action" type="button">Table view</button>
+        <button id="export" class="btn-subtle" type="button">Export CSV</button>
+        <label class="btn-subtle" tabindex="0">Import CSV<input type="file" id="import" accept=".csv,text/csv" hidden></label>
+        <a href="../options/options.html" class="btn-subtle">Blocklists &amp; Rules</a>
+        <button id="add" class="btn-primary" type="button">+ Add job</button>
+      </div>
+    </div>
   </header>
-  <p id="msg" class="muted" role="status"></p>
-  <div id="kanban" class="kanban"></div>
-  <div id="table" hidden></div>
+
+  <main class="tracker-main">
+    <div id="msg" class="feedback-banner tracker-msg" role="status" hidden></div>
+    <div id="kanban" class="kanban"></div>
+    <div id="table" class="table-wrap" hidden></div>
+  </main>
+
   <script src="../core/filters.js"></script>
   <script src="../core/storage.js"></script>
   <script src="../core/csv.js"></script>
