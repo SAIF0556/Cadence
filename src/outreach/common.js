@@ -104,6 +104,55 @@ function parseNameFromProfileUrl(url) {
 }
 
 /**
+ * Canonical https://www.linkedin.com/in/<slug>/ form of a LinkedIn profile link, or null if it is not one.
+ * Accepts relative links ("/in/jane") and drops query strings and fragments.
+ * @param {string} href
+ * @returns {string|null}
+ */
+function normalizeProfileUrl(href) {
+  if (typeof href !== 'string' || !href.trim()) return null;
+  let url;
+  try {
+    url = new URL(href.trim(), 'https://www.linkedin.com');
+  } catch (_) {
+    return null;
+  }
+  if (!/^https?:$/.test(url.protocol)) return null;
+  if (url.hostname !== 'linkedin.com' && !url.hostname.endsWith('.linkedin.com')) return null;
+  const match = url.pathname.match(/^\/in\/([^/]+)\/?$/);
+  return match ? `https://www.linkedin.com/in/${match[1]}/` : null;
+}
+
+/**
+ * LinkedIn conversation id from a /messaging/thread/<id>/ link, or null.
+ * @param {string} href
+ * @returns {string|null}
+ */
+function threadIdFromHref(href) {
+  if (typeof href !== 'string') return null;
+  const match = href.match(/\/messaging\/thread\/([^/?#\s]+)/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Decide who a scheduled message goes to, using only the conversation being composed in.
+ * In a chat bubble, only links inside that bubble count; a full conversation page uses its address.
+ * Never guesses from elsewhere on the page, so a message cannot be pinned to a different conversation.
+ * @param {{inOverlay: boolean, overlayThreadHref: ?string, overlayProfileHref: ?string, pageUrl: string}} info
+ * @returns {{threadId: string}|{profileUrl: string}|null}
+ */
+function resolveConversationTarget({ inOverlay, overlayThreadHref, overlayProfileHref, pageUrl } = {}) {
+  if (inOverlay) {
+    const threadId = threadIdFromHref(overlayThreadHref);
+    if (threadId) return { threadId };
+    const profileUrl = normalizeProfileUrl(overlayProfileHref);
+    return profileUrl ? { profileUrl } : null;
+  }
+  const threadId = threadIdFromHref(pageUrl);
+  return threadId ? { threadId } : null;
+}
+
+/**
  * Replace supported personalization placeholders ({{firstName}}, {{name}}, {{fullName}}).
  * Falls back gracefully when recipient name is generic.
  * @param {string} template

@@ -2,12 +2,14 @@
 // Update selectors here when LinkedIn modifies its markup.
 
 const CADENCE_SELECTORS = {
-  // Message composer input & send button
+  // Message composer. The input is looked up first, then the send button only inside the input's
+  // composer form, so the broad fallbacks below can never reach a control elsewhere on the page.
   messageInputs: [
-    '.msg-form__contenteditable p',
     '.msg-form__contenteditable',
+    '[contenteditable="true"][role="textbox"]',
     '[contenteditable="true"]'
   ],
+  composerForms: ['.msg-form'],
   sendButtons: [
     '.msg-form__send-button',
     'button.msg-form__send-btn',
@@ -22,18 +24,16 @@ const CADENCE_SELECTORS = {
     '.msg-convo-wrapper'
   ],
 
+  // Links inside a chat bubble that identify who it is with
+  overlayThreadLinks: 'a[href*="/messaging/thread/"]',
+  overlayProfileLinks: '.msg-overlay-bubble-header a[href*="/in/"]',
+
   // Recipient name extraction in open thread / overlay
   recipientNameElements: [
     '.msg-entity-lockup__entity-title',
     '.msg-conversation-thread__topcard-name',
     'h2.msg-thread__link-to-profile',
     '.msg-overlay-bubble-header__title .truncate'
-  ],
-
-  // Thread URL / link selectors
-  threadLinks: [
-    '.msg-conversation-listitem--active a',
-    'a[href*="/messaging/thread/"]'
   ],
 
   // People search connection scraping
