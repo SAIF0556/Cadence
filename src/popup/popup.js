@@ -119,56 +119,35 @@ function parseRecipientLines(rawText) {
   return recipients;
 }
 
-function computeStaggeredTimestamps(baseEpoch, count, existingMessages, settings) {
-  const { hours, minutes } = parseTimeHHMM(settings.defaultTime);
-  const staggerMs = Math.max(1, Number(settings.staggerMinutes) || 3) * 60 * 1000;
-  const maxJitterMs = Math.max(0, Number(settings.jitterSeconds) || 0) * 1000;
-  const dailyLimit = Math.max(1, Number(settings.dailyLimit) || 50);
+const localDateKey = (date) => CadenceSchedule.localDateKey(date);
+const MOVED_NOTE_MS = 60 * 1000;
 
-  // Track counts per local calendar date (YYYY-MM-DD) for pending/sending/sent messages
-  const dayCounts = new Map();
-  existingMessages.forEach((m) => {
-    if (m.status === 'failed') return;
-    const key = localDateKey(new Date(m.sentAt || m.scheduledTime));
-    dayCounts.set(key, (dayCounts.get(key) || 0) + 1);
-  });
-
-  const timestamps = [];
-  let cursor = baseEpoch;
-
-  for (let i = 0; i < count; i++) {
-    if (i > 0) {
-      const jitter = maxJitterMs > 0 ? Math.floor(Math.random() * maxJitterMs) : 0;
-      cursor += staggerMs + jitter;
-    }
-
-    if (settings.enforceDailyLimit) {
-      while (true) {
-        const key = localDateKey(new Date(cursor));
-        const used = dayCounts.get(key) || 0;
-        if (used < dailyLimit) {
-          dayCounts.set(key, used + 1);
-          break;
-        }
-        // Roll over to next day at configured defaultTime
-        const nextDay = new Date(cursor);
-        nextDay.setDate(nextDay.getDate() + 1);
-        nextDay.setHours(hours, minutes, 0, 0);
-        cursor = nextDay.getTime();
-      }
-    }
-
-    timestamps.push(cursor);
+/**
+ * Ask the background worker to change the outreach queue. It is the only writer, so every change goes
+ * through it. Resolves with its reply, or rejects with a message fit to show the user.
+ */
+async function askBackground(request) {
+  let res;
+  try {
+    res = await chrome.runtime.sendMessage(request);
+  } catch (_) {
+    throw new Error('Cadence is not responding. Reload the extension and try again.');
   }
-
-  return timestamps;
+  if (!res || !res.ok) throw new Error((res && res.error) || 'Cadence did not respond.');
+  return res;
 }
 
-function localDateKey(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+function describeScheduled(messages, requestedTime) {
+  const times = messages.map((m) => m.scheduledTime).sort((a, b) => a - b);
+  const first = times[0];
+  const last = times[times.length - 1];
+  let text = messages.length === 1
+    ? `Scheduled 1 message for ${formatDateTime(first)}.`
+    : `Scheduled ${messages.length} messages, from ${formatDateTime(first)} to ${formatDateTime(last)}.`;
+  if (Math.abs(first - requestedTime) >= MOVED_NOTE_MS) {
+    text += ' The first send moved to keep your stagger interval and daily cap.';
+  }
+  return text;
 }
 
 function initScheduleForm() {
@@ -183,6 +162,7 @@ function initScheduleForm() {
   const scrapeStatus = document.getElementById('scrape-status');
   const previewBox = document.getElementById('connections-preview');
   const datetimeInput = document.getElementById('schedule-datetime');
+  const submitBtn = document.getElementById('btn-submit-schedule');
 
   window.scrapedConnections = [];
 
@@ -286,7 +266,7 @@ function initScheduleForm() {
     }
   });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     hideBanner('schedule-feedback');
 
@@ -325,54 +305,41 @@ function initScheduleForm() {
       recipients = window.scrapedConnections;
     }
 
-    chrome.storage.local.get({ scheduledMessages: [] }, (result) => {
-      const existingMsgs = result.scheduledMessages;
-      const scheduleEpochs = computeStaggeredTimestamps(
-        epoch,
-        recipients.length,
-        existingMsgs,
-        currentSettings
-      );
+    const requests = recipients.map((rec) => ({
+      recipientName: rec.name,
+      profileUrl: rec.url || null,
+      threadId: rec.threadId || null,
+      messageText: interpolateMessageTemplate(rawTemplate, rec.name)
+    }));
 
-      const newMessages = recipients.map((rec, idx) => ({
-        id: `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
-        threadId: rec.threadId || null,
-        profileUrl: rec.url || null,
-        recipientName: rec.name,
-        messageText: interpolateMessageTemplate(rawTemplate, rec.name),
-        scheduledTime: scheduleEpochs[idx],
-        status: 'pending',
-        createdAt: Date.now()
-      }));
+    submitBtn.disabled = true;
+    try {
+      const res = await askBackground({ type: 'cadence:schedule', startAt: epoch, requests });
+      form.reset();
+      groupProfileInput.style.display = 'flex';
+      groupCompanyInput.style.display = 'none';
+      previewBox.style.display = 'none';
+      scrapeStatus.textContent = '';
+      window.scrapedConnections = [];
+      setDefaultDateTime();
 
-      chrome.storage.local.set({ scheduledMessages: [...existingMsgs, ...newMessages] }, () => {
-        form.reset();
-        groupProfileInput.style.display = 'flex';
-        groupCompanyInput.style.display = 'none';
-        previewBox.style.display = 'none';
-        scrapeStatus.textContent = '';
-        window.scrapedConnections = [];
-        setDefaultDateTime();
-
-        showBanner(
-          'schedule-feedback',
-          `Scheduled ${recipients.length} message(s)!`,
-          'success'
-        );
-        document.querySelector('[data-tab="pending"]').click();
-      });
-    });
+      document.querySelector('[data-tab="pending"]').click();
+      showBanner('queue-feedback', describeScheduled(res.messages, epoch), 'success');
+    } catch (err) {
+      showBanner('schedule-feedback', err.message, 'error');
+    } finally {
+      submitBtn.disabled = false;
+    }
   });
 }
 
 function initHistoryActions() {
-  document.getElementById('btn-clear-history').addEventListener('click', () => {
-    chrome.storage.local.get({ scheduledMessages: [] }, (result) => {
-      const remaining = result.scheduledMessages.filter(
-        (m) => m.status === 'pending' || m.status === 'sending'
-      );
-      chrome.storage.local.set({ scheduledMessages: remaining }, renderDashboard);
-    });
+  document.getElementById('btn-clear-history').addEventListener('click', async () => {
+    try {
+      await askBackground({ type: 'cadence:clearHistory' });
+    } catch (err) {
+      showBanner('history-feedback', err.message, 'error');
+    }
   });
 
   document.getElementById('btn-export-history').addEventListener('click', () => {
@@ -619,7 +586,7 @@ function renderQueue(messages) {
     `;
 
     card.querySelector('.delete-btn').addEventListener('click', () => {
-      deleteMessage(msg.id, card);
+      deleteMessage(msg.id, card, 'queue-feedback');
     });
 
     const editBtn = card.querySelector('.edit-btn');
@@ -652,7 +619,8 @@ function renderQueue(messages) {
         cardTextEl.style.display = '-webkit-box';
       });
 
-      card.querySelector('.edit-save-btn').addEventListener('click', () => {
+      const saveBtn = card.querySelector('.edit-save-btn');
+      saveBtn.addEventListener('click', async () => {
         const nextText = editMsgInput.value.trim();
         const nextEpoch = new Date(editTimeInput.value).getTime();
         if (!nextText) {
@@ -667,12 +635,17 @@ function renderQueue(messages) {
         }
         editErrorEl.style.display = 'none';
 
-        chrome.storage.local.get({ scheduledMessages: [] }, (result) => {
-          const updated = result.scheduledMessages.map((m) =>
-            m.id === msg.id ? { ...m, messageText: nextText, scheduledTime: nextEpoch } : m
-          );
-          chrome.storage.local.set({ scheduledMessages: updated }, renderDashboard);
-        });
+        saveBtn.disabled = true;
+        try {
+          const res = await askBackground({ type: 'cadence:update', id: msg.id, messageText: nextText, scheduledTime: nextEpoch });
+          if (Math.abs(res.scheduledTime - nextEpoch) >= MOVED_NOTE_MS) {
+            showBanner('queue-feedback', `Saved. The send time moved to ${formatDateTime(res.scheduledTime)} to keep your stagger interval and daily cap.`, 'success');
+          }
+        } catch (err) {
+          saveBtn.disabled = false;
+          editErrorEl.textContent = err.message;
+          editErrorEl.style.display = 'block';
+        }
       });
     }
 
@@ -728,23 +701,21 @@ function renderHistory(messages) {
     `;
 
     card.querySelector('.delete-btn').addEventListener('click', () => {
-      deleteMessage(msg.id, card);
+      deleteMessage(msg.id, card, 'history-feedback');
     });
 
     const retryBtn = card.querySelector('.retry-btn');
     if (retryBtn) {
-      retryBtn.addEventListener('click', () => {
-        chrome.storage.local.get({ scheduledMessages: [] }, (result) => {
-          const updated = result.scheduledMessages.map((m) =>
-            m.id === msg.id
-              ? { ...m, status: 'pending', error: null, scheduledTime: Date.now() + 60 * 1000 }
-              : m
-          );
-          chrome.storage.local.set({ scheduledMessages: updated }, () => {
-            renderDashboard();
-            document.querySelector('[data-tab="pending"]').click();
-          });
-        });
+      retryBtn.addEventListener('click', async () => {
+        retryBtn.disabled = true;
+        try {
+          const res = await askBackground({ type: 'cadence:retry', id: msg.id });
+          document.querySelector('[data-tab="pending"]').click();
+          showBanner('queue-feedback', `Retry queued for ${formatDateTime(res.scheduledTime)}.`, 'success');
+        } catch (err) {
+          retryBtn.disabled = false;
+          showBanner('history-feedback', err.message, 'error');
+        }
       });
     }
 
@@ -752,16 +723,19 @@ function renderHistory(messages) {
   });
 }
 
-function deleteMessage(msgId, cardElement) {
+function deleteMessage(msgId, cardElement, feedbackId) {
   cardElement.style.transition = 'all 0.2s ease';
   cardElement.style.opacity = '0';
   cardElement.style.transform = 'scale(0.95) translateY(-6px)';
 
-  setTimeout(() => {
-    chrome.storage.local.get({ scheduledMessages: [] }, (result) => {
-      const updatedMsgs = result.scheduledMessages.filter((m) => m.id !== msgId);
-      chrome.storage.local.set({ scheduledMessages: updatedMsgs }, renderDashboard);
-    });
+  setTimeout(async () => {
+    try {
+      await askBackground({ type: 'cadence:delete', id: msgId });
+    } catch (err) {
+      cardElement.style.opacity = '';
+      cardElement.style.transform = '';
+      showBanner(feedbackId, err.message, 'error');
+    }
   }, 200);
 }
 

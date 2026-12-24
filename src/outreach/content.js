@@ -87,51 +87,56 @@ function injectScheduleButton() {
 }
 
 async function openSchedulingModal(sendBtn) {
-  const bubble =
-    sendBtn.closest(CADENCE_SELECTORS.conversationContainers[0]) ||
-    sendBtn.closest(CADENCE_SELECTORS.conversationContainers[1]) ||
-    document;
+  // Everything below is read from the conversation this Send button belongs to, never from elsewhere
+  // on the page, so the name and the delivery target always belong to the same person.
+  const overlay = sendBtn.closest(CADENCE_SELECTORS.conversationContainers[0]);
+  const container = overlay || sendBtn.closest(CADENCE_SELECTORS.conversationContainers[1]);
+  const hrefIn = (root, sel) => {
+    const link = root && root.querySelector(sel);
+    return link ? link.getAttribute('href') : null;
+  };
 
-  const nameEl =
-    queryFirst(CADENCE_SELECTORS.recipientNameElements, bubble) ||
-    queryFirst(CADENCE_SELECTORS.recipientNameElements, document);
-  const recipientName = nameEl ? nameEl.textContent.trim() : 'LinkedIn Connection';
-
-  const threadId = getThreadId(bubble);
-  if (!threadId) {
-    showToast('Could not determine LinkedIn thread ID. Open a conversation thread first.', 'error');
+  const target = resolveConversationTarget({
+    inOverlay: Boolean(overlay),
+    overlayThreadHref: hrefIn(overlay, CADENCE_SELECTORS.overlayThreadLinks),
+    overlayProfileHref: hrefIn(overlay, CADENCE_SELECTORS.overlayProfileLinks),
+    pageUrl: window.location.href
+  });
+  if (!target) {
+    showToast('Could not tell which conversation this is, so nothing was scheduled. Open it in LinkedIn Messaging and try again.', 'error');
     return;
   }
 
-  const inputEl =
-    queryFirst(CADENCE_SELECTORS.messageInputs, bubble) ||
-    queryFirst(CADENCE_SELECTORS.messageInputs, document);
-  const initialText = inputEl ? inputEl.innerText.trim() : '';
+  const recipientName = findRecipientName(container);
+  const composerForm = sendBtn.closest(CADENCE_SELECTORS.composerForms.join(','));
+  const inputEl = composerForm ? queryFirst(CADENCE_SELECTORS.messageInputs, composerForm) : null;
+  const initialText = inputEl ? composerText(inputEl) : '';
 
   const settings = await getCadenceSettings();
-  createModalShadowDOM(recipientName, threadId, initialText, inputEl, settings);
+  createModalShadowDOM(recipientName, target, initialText, inputEl, settings);
 }
 
-function getThreadId(bubble) {
-  const urlMatch = window.location.href.match(/messaging\/thread\/([^/]+)/);
-  if (urlMatch) return urlMatch[1];
-
-  const link = bubble.querySelector('a[href*="/messaging/thread/"]');
-  if (link) {
-    const m = link.getAttribute('href').match(/messaging\/thread\/([^/]+)/);
-    if (m) return m[1];
-  }
-
-  const fallbackLink = queryFirst(CADENCE_SELECTORS.threadLinks, document);
-  if (fallbackLink) {
-    const m = fallbackLink.getAttribute('href').match(/messaging\/thread\/([^/]+)/);
-    if (m) return m[1];
-  }
-
-  return null;
+/** The draft in a LinkedIn composer, one line per paragraph (innerText would add blank lines between them). */
+function composerText(inputEl) {
+  const paragraphs = inputEl.querySelectorAll(':scope > p');
+  if (!paragraphs.length) return inputEl.innerText.trim();
+  return Array.from(paragraphs, (p) => p.innerText.replace(/\n$/, '')).join('\n').trim();
 }
 
-function createModalShadowDOM(recipientName, threadId, initialText, originalInputEl, settings) {
+/** Name shown in the conversation's own header. On a full page, chat bubbles are skipped. */
+function findRecipientName(container) {
+  const root = container || document;
+  for (const sel of CADENCE_SELECTORS.recipientNameElements) {
+    for (const el of root.querySelectorAll(sel)) {
+      if (!container && el.closest(CADENCE_SELECTORS.conversationContainers[0])) continue;
+      const name = el.textContent.trim();
+      if (name) return name;
+    }
+  }
+  return 'LinkedIn Connection';
+}
+
+function createModalShadowDOM(recipientName, target, initialText, originalInputEl, settings) {
   const existingContainer = document.getElementById('cadence-modal-container');
   if (existingContainer) existingContainer.remove();
 
@@ -367,7 +372,7 @@ function createModalShadowDOM(recipientName, threadId, initialText, originalInpu
     if (e.target === overlay) closeModal();
   });
 
-  scheduleBtn.addEventListener('click', () => {
+  scheduleBtn.addEventListener('click', async () => {
     const rawText = msgInput.value.trim();
     const selectedTime = timeInput.value;
 
@@ -390,33 +395,36 @@ function createModalShadowDOM(recipientName, threadId, initialText, originalInpu
     if (!valid) return;
 
     const personalizedText = interpolateMessageTemplate(rawText, recipientName);
-    const newMsg = {
-      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      threadId,
-      recipientName,
-      messageText: personalizedText,
-      scheduledTime: schedEpoch,
-      status: 'pending',
-      createdAt: Date.now()
-    };
+    scheduleBtn.disabled = true;
 
-    chrome.storage.local.get({ scheduledMessages: [] }, (result) => {
-      const msgs = result.scheduledMessages;
-      msgs.push(newMsg);
-
-      chrome.storage.local.set({ scheduledMessages: msgs }, () => {
-        closeModal();
-
-        if (originalInputEl) {
-          originalInputEl.innerHTML = '';
-          originalInputEl.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-
-        const prettyTime = new Date(schedEpoch).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const prettyDate = new Date(schedEpoch).toLocaleDateString([], { month: 'short', day: 'numeric' });
-        showToast(`Scheduled for ${recipientName} on ${prettyDate} at ${prettyTime}.`, 'success');
+    // The background worker owns the queue: it picks the final time (stagger and daily cap) and stores it.
+    let res;
+    try {
+      res = await chrome.runtime.sendMessage({
+        type: 'cadence:schedule',
+        startAt: schedEpoch,
+        requests: [{ ...target, recipientName, messageText: personalizedText }]
       });
-    });
+    } catch (_) {
+      res = { ok: false, error: 'Cadence is not responding. Reload this page and try again.' };
+    }
+    if (!res || !res.ok) {
+      scheduleBtn.disabled = false;
+      showToast(`Not scheduled: ${(res && res.error) || 'Cadence did not respond.'}`, 'error');
+      return;
+    }
+
+    closeModal();
+    if (originalInputEl) {
+      originalInputEl.innerHTML = '';
+      originalInputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    const actual = res.messages[0].scheduledTime;
+    const prettyTime = new Date(actual).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const prettyDate = new Date(actual).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const moved = Math.abs(actual - schedEpoch) >= 60 * 1000 ? ' (moved to keep your stagger interval and daily cap)' : '';
+    showToast(`Scheduled for ${recipientName} on ${prettyDate} at ${prettyTime}${moved}.`, 'success');
   });
 }
 

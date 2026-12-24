@@ -234,6 +234,12 @@ body {
   border: 1px solid rgba(239, 68, 68, 0.25);
 }
 
+/* Banners above the Queue and History lists (showBanner replaces their class, so style by id) */
+#queue-feedback,
+#history-feedback {
+  margin-bottom: 12px;
+}
+
 /* Message List & Cards */
 .message-list {
   display: flex;

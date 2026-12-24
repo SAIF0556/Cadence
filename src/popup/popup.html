@@ -41,6 +41,7 @@
     <main class="main-content">
       <!-- Queue Tab -->
       <section id="tab-pending-section" class="tab-section active">
+        <div id="queue-feedback" class="feedback-banner" role="status" style="display: none;"></div>
         <div id="pending-list" class="message-list"></div>
         <div id="pending-empty" class="empty-state">
           <div class="empty-icon">🕒</div>
@@ -109,6 +110,7 @@
 
       <!-- History Tab -->
       <section id="tab-history-section" class="tab-section">
+        <div id="history-feedback" class="feedback-banner" role="status" style="display: none;"></div>
         <div id="history-toolbar" class="section-toolbar" style="display: none;">
           <button type="button" id="btn-export-history" class="btn-subtle">Export CSV</button>
           <button type="button" id="btn-clear-history" class="btn-subtle btn-subtle-danger">Clear History</button>
@@ -173,7 +175,7 @@
             <input type="number" id="setting-daily-limit" class="form-input" min="1" max="500" required>
             <label class="checkbox-row">
               <input type="checkbox" id="setting-enforce-limit">
-              <span>Auto-rollover excess bulk messages to the next day</span>
+              <span>Roll messages over the daily cap to the next day</span>
             </label>
           </div>
 
@@ -195,6 +197,7 @@
   </div>
 
   <script src="../outreach/common.js"></script>
+  <script src="../outreach/scheduling.js"></script>
   <script src="../jobs/core/filters.js"></script>
   <script src="../jobs/core/storage.js"></script>
   <script src="popup.js"></script>
